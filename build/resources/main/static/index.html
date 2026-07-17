@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Estudiantes - API REST</title>
+    <meta name="description" content="Dashboard moderno interactivo que consume el API REST de estudiantes construida en Spring Boot.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%);
+            --glass-bg: rgba(30, 41, 59, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.03);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-glow: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --accent-color: #6366f1;
+            --card-hover-bg: rgba(255, 255, 255, 0.03);
+            --shadow-lg: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 2rem 1rem;
+            overflow-x: hidden;
+        }
+
+        /* Ambient light glows */
+        .glow-1 {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(0,0,0,0) 70%);
+            top: -100px;
+            left: -100px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .glow-2 {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.12) 0%, rgba(0,0,0,0) 70%);
+            bottom: -100px;
+            right: -100px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        header {
+            width: 100%;
+            max-width: 1000px;
+            text-align: center;
+            margin-bottom: 2.5rem;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            background: linear-gradient(135deg, #ffffff 30%, #c7d2fe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        p.subtitle {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        main {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            z-index: 1;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        /* Glassmorphism panel */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .glass-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+            background: linear-gradient(135deg, var(--glass-highlight) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        /* Search & Filter section */
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 0.8rem 1.2rem;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--glass-border);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .search-box input:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.2);
+        }
+
+        .btn-reload {
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            background: var(--accent-glow);
+            border: none;
+            color: white;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-reload:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .btn-reload:active {
+            transform: translateY(0);
+        }
+
+        /* Students Grid */
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        /* Student Card */
+        .student-card {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 1.5rem;
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            cursor: default;
+        }
+
+        .student-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(99, 102, 241, 0.4);
+            background: var(--card-hover-bg);
+            box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.1);
+        }
+
+        .student-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .student-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--accent-glow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: white;
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3);
+        }
+
+        .student-id {
+            font-size: 0.8rem;
+            background: rgba(99, 102, 241, 0.15);
+            color: #c7d2fe;
+            padding: 0.3rem 0.6rem;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .student-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-top: 0.2rem;
+        }
+
+        .student-detail {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .detail-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .detail-val {
+            font-size: 0.95rem;
+            color: var(--text-primary);
+        }
+
+        .semestre-badge {
+            display: inline-block;
+            margin-top: auto;
+            align-self: flex-start;
+            padding: 0.25rem 0.75rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Loading Spinner */
+        .loader-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem 0;
+            gap: 1rem;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(99, 102, 241, 0.1);
+            border-top-color: var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        /* Animations */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Footer */
+        footer {
+            margin-top: auto;
+            padding: 2rem 0;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        footer a {
+            color: var(--accent-color);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="glow-1"></div>
+    <div class="glow-2"></div>
+
+    <header>
+        <h1 id="main-title">Dashboard de Estudiantes</h1>
+        <p class="subtitle">Visualización en tiempo real conectada a la API REST de Spring Boot</p>
+    </header>
+
+    <main>
+        <section class="glass-panel" id="main-panel">
+            <div class="controls">
+                <div class="search-box">
+                    <input type="text" id="search-input" placeholder="Buscar por nombre o carrera..." oninput="filterStudents()">
+                </div>
+                <button class="btn-reload" id="btn-fetch" onclick="fetchStudents()">Actualizar Datos</button>
+            </div>
+
+            <div id="loading-state" class="loader-container">
+                <div class="spinner"></div>
+                <p>Cargando información desde el backend...</p>
+            </div>
+
+            <div id="students-container" class="students-grid" style="display: none;">
+                <!-- Cards will be injected dynamically -->
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Desarrollado en Spring Boot v4.1.0 &bull; Java 21 &bull; Vanilla HTML/CSS/JS</p>
+    </footer>
+
+    <script>
+        let allStudents = [];
+
+        async function fetchStudents() {
+            const loadingState = document.getElementById('loading-state');
+            const container = document.getElementById('students-container');
+            
+            loadingState.style.display = 'flex';
+            container.style.display = 'none';
+
+            try {
+                // Fetch the list of students
+                const response = await fetch('/api/estudiantes');
+                if (!response.ok) {
+                    throw new Error('Error al conectar con la API');
+                }
+                allStudents = await response.json();
+                renderStudents(allStudents);
+            } catch (error) {
+                console.error(error);
+                container.innerHTML = `
+                    <div style="grid-column: 1/-1; text-align: center; padding: 2rem; color: #ef4444;">
+                        <h3>Ocurrió un error al cargar los estudiantes</h3>
+                        <p style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);">
+                            Asegúrate de que el servidor Spring Boot esté en ejecución en el puerto 8080.
+                        </p>
+                    </div>
+                `;
+                container.style.display = 'grid';
+            } finally {
+                loadingState.style.display = 'none';
+            }
+        }
+
+        function renderStudents(students) {
+            const container = document.getElementById('students-container');
+            container.innerHTML = '';
+
+            if (students.length === 0) {
+                container.innerHTML = `
+                    <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--text-secondary);">
+                        <p>No se encontraron estudiantes que coincidan con la búsqueda.</p>
+                    </div>
+                `;
+            } else {
+                students.forEach(student => {
+                    const firstLetter = student.nombre ? student.nombre.charAt(0) : 'E';
+                    const card = document.createElement('div');
+                    card.className = 'student-card';
+                    card.id = `student-card-${student.id}`;
+                    card.innerHTML = `
+                        <div class="student-header">
+                            <div class="student-avatar">${firstLetter}</div>
+                            <span class="student-id">ID: ${student.id}</span>
+                        </div>
+                        <div class="student-name">${student.nombre}</div>
+                        <div class="student-detail">
+                            <span class="detail-label">Carrera</span>
+                            <span class="detail-val">${student.carrera}</span>
+                        </div>
+                        <div class="semestre-badge">
+                            Semestre: <strong>${student.semestre}</strong>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+            container.style.display = 'grid';
+        }
+
+        function filterStudents() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            if (!query) {
+                renderStudents(allStudents);
+                return;
+            }
+
+            const filtered = allStudents.filter(student => {
+                const nombreMatch = student.nombre && student.nombre.toLowerCase().includes(query);
+                const carreraMatch = student.carrera && student.carrera.toLowerCase().includes(query);
+                return nombreMatch || carreraMatch;
+            });
+            renderStudents(filtered);
+        }
+
+        // Fetch initially
+        window.addEventListener('DOMContentLoaded', fetchStudents);
+    </script>
+</body>
+</html>
